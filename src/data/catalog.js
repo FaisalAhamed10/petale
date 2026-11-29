@@ -9,10 +9,10 @@ export const PHOTO_WIDTHS = [480, 960, 1440]
 /** Local WebP of a photo at the smallest stored width that covers `w`. */
 export function photo(id, { w = 960 } = {}) {
   const fit = PHOTO_WIDTHS.find((x) => x >= w) ?? PHOTO_WIDTHS[PHOTO_WIDTHS.length - 1]
-  return `/photos/${id}-${fit}.webp`
+  return `${import.meta.env.BASE_URL}photos/${id}-${fit}.webp`
 }
 export function srcSet(id) {
-  return PHOTO_WIDTHS.map((w) => `/photos/${id}-${w}.webp ${w}w`).join(', ')
+  return PHOTO_WIDTHS.map((w) => `${import.meta.env.BASE_URL}photos/${id}-${w}.webp ${w}w`).join(', ')
 }
 
 export const IMG = {
