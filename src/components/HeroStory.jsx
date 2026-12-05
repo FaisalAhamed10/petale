@@ -53,9 +53,6 @@ export default function HeroStory({ ready }) {
           },
         },
       })
-      // the photographed bouquet greets visitors; the 3D bouquet takes over as the story begins
-      tl.fromTo(q('.hero-photo'), { autoAlpha: 1, scale: 1 }, { autoAlpha: 0, scale: 1.08, duration: 0.06 }, 0.02)
-      tl.fromTo(q('.hero-3d'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.05 }, 0.04)
       tl.fromTo(q('.hero-copy'), { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -70, duration: 0.07 }, 0.025)
       tl.fromTo(q('.scroll-cue'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.03 }, 0.01)
       CHAPTERS.forEach((c, i) => {
@@ -113,16 +110,7 @@ export default function HeroStory({ ready }) {
         </div>
         <div className="grain absolute inset-0" aria-hidden="true" />
 
-        <div className="hero-photo pointer-events-none absolute inset-0 flex items-end justify-center pb-[4vh] md:items-center md:justify-end md:pb-0 md:pr-[3vw]" aria-hidden="true">
-          <img
-            src={`${import.meta.env.BASE_URL}real/hero.webp`}
-            alt=""
-            fetchpriority="high"
-            className="h-[52vh] w-auto animate-[heroFloat_7s_ease-in-out_infinite] object-contain md:h-[86vh]"
-            style={{ WebkitMaskImage: 'radial-gradient(ellipse 62% 60% at 50% 50%, #000 62%, transparent 100%)', maskImage: 'radial-gradient(ellipse 62% 60% at 50% 50%, #000 62%, transparent 100%)', mixBlendMode: 'multiply' }}
-          />
-        </div>
-        <Stage className="hero-3d absolute inset-0" camera={{ position: [0, 0.25, 9], fov: 34 }} maxDpr={1.25} fallback={<HeroFallback />}>
+        <Stage className="absolute inset-0" camera={{ position: [0, 0.25, 9], fov: 34 }} maxDpr={1.25} fallback={<HeroFallback />}>
           <HeroScene quality={quality} />
         </Stage>
 

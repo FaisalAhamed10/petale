@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Minus, Plus, RotateCcw, ShoppingBag, Sparkles, ZoomIn, ZoomOut, Pause, Play, Move3d, X } from 'lucide-react'
+import Stage from '../three/Stage'
 import { useStore, sanitizeDesign } from '../lib/store'
 import { useInView, useMobile, liteGPU, gsap, useGsap, fadeUp } from '../lib/motion'
 import { cleanInput, LIMITS, readStorage, writeStorage } from '../lib/security'
@@ -20,6 +21,8 @@ import {
 } from '../data/catalog'
 import { Photo, RevealHeading } from './ui'
 
+const CustomizerScene = lazy(() => import('../three/CustomizerScene'))
+const loadViews = () => import('../three/CustomizerScene').then((m) => m.viewFor)
 const MAX_TYPES = 4
 const SAVE_KEY = 'petale-design-v1'
 const DARK = ['#5c2434', '#a3172b', '#9e1b2c', '#7a3a63']
@@ -81,19 +84,6 @@ function Stepper({ value, onDec, onInc, decDisabled, incDisabled, label }) {
   )
 }
 
-const REAL = `${import.meta.env.BASE_URL}real/`
-// studio photographs, matched to the closest signature style of the current design
-const STUDIO = {
-  kraftWhite: { front: 'studio-9.webp', side: 'studio-7.webp', alt: 'studio-8.webp' },
-  kraftPink: { front: 'studio-11.webp', side: 'studio-10.webp', alt: 'studio-11.webp' },
-  cream: { front: 'hero.webp', side: 'wrap-4.webp', alt: 'wrap-6.webp' },
-}
-const VIEW_FRAME = {
-  front: { img: 'front', scale: 1, ox: 50, oy: 50, ry: 0 },
-  side: { img: 'side', scale: 1, ox: 50, oy: 50, ry: -8 },
-  top: { img: 'alt', scale: 1.45, ox: 50, oy: 22, ry: 0 },
-  detail: { img: 'front', scale: 2.1, ox: 50, oy: 30, ry: 0 },
-}
 const VIEW_BUTTONS = [
   { id: 'front', label: 'Front' },
   { id: 'side', label: 'Side' },
@@ -101,98 +91,49 @@ const VIEW_BUTTONS = [
   { id: 'detail', label: 'Close-up' },
 ]
 
-function styleFor(design) {
-  if (design.wrap !== 'kraft') return 'cream'
-  return 'whiteRose' in design.flowers || 'lily' in design.flowers ? 'kraftWhite' : 'kraftPink'
-}
-
-function Preview({ design }) {
-  const [view, setView] = useState('front')
-  const [zoom, setZoom] = useState(1)
+function Preview({ design, mobile }) {
+  const [ref, near] = useInView('700px', true)
+  const quality = mobile || liteGPU() ? 0.3 : 1
+  const controls = useRef(null)
   const [spin, setSpin] = useState(true)
-  const stage = useRef(null)
-  const tilt = useRef({ x: 0, y: 0, drag: null })
-  const look = STUDIO[styleFor(design)]
-  const frame = VIEW_FRAME[view]
-  const src = REAL + look[frame.img]
+  const [view, setView] = useState('front')
+  const far = mobile ? 1.4 : 1
 
-  // drag to tilt the photograph in 3D; it springs back when released
-  useEffect(() => {
-    const el = stage.current
-    if (!el) return
-    const card = el.querySelector('.studio-card')
-    const rx = gsap.quickTo(card, 'rotationX', { duration: 0.8, ease: 'power3.out' })
-    const ry = gsap.quickTo(card, 'rotationY', { duration: 0.8, ease: 'power3.out' })
-    gsap.set(card, { transformPerspective: 1200 })
-    const down = (e) => (tilt.current.drag = { x: e.clientX, y: e.clientY })
-    const move = (e) => {
-      const r = el.getBoundingClientRect()
-      const d = tilt.current.drag
-      if (d) {
-        ry(Math.max(-22, Math.min(22, (e.clientX - d.x) * 0.12)))
-        rx(Math.max(-12, Math.min(12, -(e.clientY - d.y) * 0.08)))
-      } else if (e.pointerType === 'mouse') {
-        ry(((e.clientX - r.left) / r.width - 0.5) * 8)
-        rx(-((e.clientY - r.top) / r.height - 0.5) * 6)
-      }
-    }
-    const up = () => {
-      tilt.current.drag = null
-      rx(0)
-      ry(0)
-    }
-    el.addEventListener('pointerdown', down)
-    el.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    el.addEventListener('pointerleave', up)
-    return () => {
-      el.removeEventListener('pointerdown', down)
-      el.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      el.removeEventListener('pointerleave', up)
-    }
-  }, [])
+  const go = async (id) => {
+    setView(id)
+    const viewFor = await loadViews()
+    controls.current?.setLookAt(...viewFor(id, far), true)
+  }
+  const zoom = (d) => controls.current?.dolly(d, true)
 
   return (
-    <div ref={stage} className="absolute inset-0 select-none" style={{ touchAction: 'pan-y' }} data-cursor="Drag">
-      <div className="studio-card absolute inset-0">
-        <div className={`absolute inset-0 ${spin ? 'animate-[studioSway_9s_ease-in-out_infinite]' : ''}`}>
-        <AnimatePresence initial={false}>
-          <motion.img
-            key={src}
-            src={src}
-            alt="Studio photograph of the closest signature bouquet"
-            draggable={false}
-            initial={{ opacity: 0, scale: 1.04 }}
-            animate={{ opacity: 1, scale: frame.scale * zoom, rotateY: frame.ry }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0 h-full w-full object-contain"
-            style={{
-              transformOrigin: `${frame.ox}% ${frame.oy}%`,
-              WebkitMaskImage: 'radial-gradient(ellipse 70% 72% at 50% 50%, #000 70%, transparent 100%)',
-              maskImage: 'radial-gradient(ellipse 70% 72% at 50% 50%, #000 70%, transparent 100%)',
-            }}
-          />
-        </AnimatePresence>
-        </div>
-      </div>
-      {design.message.trim() && (
-        <div className="pointer-events-none absolute bottom-20 right-5 max-w-[13rem] rotate-[-3deg] rounded-sm bg-[#fffdf8] p-4 shadow-[0_18px_40px_-14px_rgba(84,39,53,0.45)] sm:right-7">
-          <p className="eyebrow text-[0.5rem] text-champagne">Gift card · PÉTALE</p>
-          <p className="mt-2 break-words font-display text-base italic leading-snug text-burgundy">“{design.message.trim()}”</p>
-        </div>
+    <div ref={ref} className="absolute inset-0">
+      {near && (
+        <Stage
+          className="absolute inset-0"
+          camera={{ position: [0, 1.2, 7.6 * far], fov: 36 }}
+          interactive
+          shadows={quality > 0.5}
+          fallback={
+            <div className="absolute inset-0 grid place-items-center p-10">
+              <Photo id={IMG.pastel} alt="A custom bouquet" ratio={1.25} className="h-full max-h-[80%] w-auto rounded-[28px] object-cover" />
+            </div>
+          }
+        >
+          <Suspense fallback={null}>
+            <CustomizerScene design={design} quality={quality} spin={spin} controlsRef={controls} far={far} />
+          </Suspense>
+        </Stage>
       )}
-      <p className="pointer-events-none absolute inset-x-0 bottom-[3.6rem] text-center font-sans text-[0.66rem] text-burgundy/55 sm:bottom-[4.6rem]">Studio photograph · closest signature style</p>
 
       {/* camera toolbar */}
       <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2 sm:inset-x-6 sm:bottom-6">
-        <div className="flex rounded-full bg-ivory/85 p-1 shadow-sm backdrop-blur" role="group" aria-label="View">
+        <div className="flex rounded-full bg-ivory/80 p-1 shadow-sm backdrop-blur" role="group" aria-label="Camera view">
           {VIEW_BUTTONS.map((v) => (
             <button
               key={v.id}
               type="button"
-              onClick={() => (setView(v.id), setZoom(1))}
+              onClick={() => go(v.id)}
               aria-pressed={view === v.id}
               className={`rounded-full px-3 py-1.5 font-sans text-[0.6rem] uppercase tracking-[0.16em] transition-colors sm:px-4 ${view === v.id ? 'bg-burgundy text-ivory' : 'text-burgundy hover:bg-blush/50'}`}
             >
@@ -200,14 +141,14 @@ function Preview({ design }) {
             </button>
           ))}
         </div>
-        <div className="flex gap-1.5 rounded-full bg-ivory/85 p-1 shadow-sm backdrop-blur">
-          <button type="button" onClick={() => setZoom((z) => Math.min(1.8, z + 0.2))} className="grid h-8 w-8 place-items-center rounded-full text-burgundy hover:bg-blush/50" aria-label="Zoom in">
+        <div className="flex gap-1.5 rounded-full bg-ivory/80 p-1 shadow-sm backdrop-blur">
+          <button type="button" onClick={() => zoom(1.2)} className="grid h-8 w-8 place-items-center rounded-full text-burgundy hover:bg-blush/50" aria-label="Zoom in">
             <ZoomIn size={15} strokeWidth={1.5} />
           </button>
-          <button type="button" onClick={() => setZoom((z) => Math.max(1, z - 0.2))} className="grid h-8 w-8 place-items-center rounded-full text-burgundy hover:bg-blush/50" aria-label="Zoom out">
+          <button type="button" onClick={() => zoom(-1.2)} className="grid h-8 w-8 place-items-center rounded-full text-burgundy hover:bg-blush/50" aria-label="Zoom out">
             <ZoomOut size={15} strokeWidth={1.5} />
           </button>
-          <button type="button" onClick={() => setSpin((s) => !s)} aria-pressed={spin} className="grid h-8 w-8 place-items-center rounded-full text-burgundy hover:bg-blush/50" aria-label={spin ? 'Stop the gentle sway' : 'Sway the bouquet'}>
+          <button type="button" onClick={() => setSpin((s) => !s)} aria-pressed={spin} className="grid h-8 w-8 place-items-center rounded-full text-burgundy hover:bg-blush/50" aria-label={spin ? 'Stop turning' : 'Turn the bouquet'}>
             {spin ? <Pause size={14} strokeWidth={1.6} /> : <Play size={14} strokeWidth={1.6} />}
           </button>
         </div>
@@ -320,10 +261,10 @@ export default function Customizer() {
           {/* live 3D studio */}
           <div className="lg:col-span-7">
             <div className="relative h-[64vh] min-h-[460px] overflow-hidden rounded-[34px] bg-[radial-gradient(ellipse_at_50%_35%,#fdf6f2_0%,#f4e3e0_55%,#e9cfcc_100%)] shadow-[inset_0_0_120px_rgba(255,255,255,0.6)] lg:sticky lg:top-24 lg:h-[calc(100vh-8rem)]">
-              <Preview design={preview} />
+              <Preview design={preview} mobile={mobile} />
               <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-2 rounded-full bg-ivory/75 px-4 py-2 backdrop-blur sm:left-6 sm:top-6">
                 <Move3d size={14} strokeWidth={1.4} className="text-burgundy" />
-                <span className="eyebrow text-[0.54rem] text-burgundy">Drag to tilt · tap a view</span>
+                <span className="eyebrow text-[0.54rem] text-burgundy">Drag to orbit · pinch to zoom</span>
               </div>
               <div className="pointer-events-none absolute right-4 top-4 rounded-2xl bg-burgundy px-5 py-3 text-right text-ivory shadow-xl sm:right-6 sm:top-6">
                 <p className="eyebrow text-[0.52rem] text-blush/80">

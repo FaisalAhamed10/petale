@@ -31,20 +31,13 @@ export default function Loader({ onReveal, onDone }) {
       // progress: fonts + every 3D scene compiled, never less than ~2.2s so the bloom completes
       const fonts = document.fonts?.ready ?? Promise.resolve()
       const minTime = new Promise((r) => setTimeout(r, reduced ? 300 : 1800))
-      // the hero photograph is decoded before the curtain lifts, so it never pops in
-      const heroImg = new Promise((r) => {
-        const img = new Image()
-        img.src = `${import.meta.env.BASE_URL}real/hero.webp`
-        ;(img.decode ? img.decode() : Promise.resolve()).then(r, r)
-        setTimeout(r, 5000)
-      })
       const tick = gsap.to(state, {
         v: 86,
         duration: 2.2,
         ease: 'power1.out',
         onUpdate: () => count.current && (count.current.textContent = String(Math.round(state.v)).padStart(2, '0')),
       })
-      Promise.all([fonts, whenScenesReady(), minTime, heroImg]).then(() => {
+      Promise.all([fonts, whenScenesReady(), minTime]).then(() => {
         if (!alive) return
         tick.kill()
         gsap.to(state, {
