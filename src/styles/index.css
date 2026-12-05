@@ -323,3 +323,8 @@ input[type='range'].range::-moz-range-thumb {
   0%, 100% { transform: translate3d(0, 0, 0) rotate(-0.6deg); }
   50% { transform: translate3d(0, -14px, 0) rotate(0.6deg); }
 }
+
+@keyframes studioSway {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-0.4deg); }
+  50% { transform: translate3d(0, -8px, 0) rotate(0.4deg); }
+}

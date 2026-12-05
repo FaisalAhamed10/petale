@@ -30,14 +30,21 @@ export default function Loader({ onReveal, onDone }) {
 
       // progress: fonts + every 3D scene compiled, never less than ~2.2s so the bloom completes
       const fonts = document.fonts?.ready ?? Promise.resolve()
-      const minTime = new Promise((r) => setTimeout(r, reduced ? 300 : 2200))
+      const minTime = new Promise((r) => setTimeout(r, reduced ? 300 : 1800))
+      // the hero photograph is decoded before the curtain lifts, so it never pops in
+      const heroImg = new Promise((r) => {
+        const img = new Image()
+        img.src = `${import.meta.env.BASE_URL}real/hero.webp`
+        ;(img.decode ? img.decode() : Promise.resolve()).then(r, r)
+        setTimeout(r, 5000)
+      })
       const tick = gsap.to(state, {
         v: 86,
         duration: 2.2,
         ease: 'power1.out',
         onUpdate: () => count.current && (count.current.textContent = String(Math.round(state.v)).padStart(2, '0')),
       })
-      Promise.all([fonts, whenScenesReady(), minTime]).then(() => {
+      Promise.all([fonts, whenScenesReady(), minTime, heroImg]).then(() => {
         if (!alive) return
         tick.kill()
         gsap.to(state, {
@@ -61,7 +68,7 @@ export default function Loader({ onReveal, onDone }) {
       tl.to(q2('.ld-petal'), { scale: 1.6, opacity: 0, duration: 0.8, ease: 'power3.in', stagger: 0.02 })
         .to(q2('.ld-stem, .ld-leaf, .ld-meta'), { opacity: 0, duration: 0.4 }, '<')
         .add(() => onReveal?.(), '-=0.2')
-        .to(root.current, { clipPath: 'inset(0 0 100% 0)', duration: 1.1, ease: 'expo.inOut' }, '-=0.25')
+        .to(root.current, { clipPath: 'inset(0 0 100% 0)', duration: 1.35, ease: 'power4.inOut' }, '-=0.25')
     }
 
     return () => {
