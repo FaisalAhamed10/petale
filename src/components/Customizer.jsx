@@ -183,7 +183,7 @@ function Preview({ design }) {
           <p className="mt-2 break-words font-display text-base italic leading-snug text-burgundy">“{design.message.trim()}”</p>
         </div>
       )}
-      <p className="pointer-events-none absolute inset-x-0 top-[4.6rem] text-center font-sans text-[0.68rem] text-burgundy/55 sm:top-6">Studio photograph · closest signature style</p>
+      <p className="pointer-events-none absolute inset-x-0 bottom-[3.6rem] text-center font-sans text-[0.66rem] text-burgundy/55 sm:bottom-[4.6rem]">Studio photograph · closest signature style</p>
 
       {/* camera toolbar */}
       <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2 sm:inset-x-6 sm:bottom-6">
