@@ -318,3 +318,8 @@ input[type='range'].range::-moz-range-thumb {
     animation: none;
   }
 }
+
+@keyframes heroFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-0.6deg); }
+  50% { transform: translate3d(0, -14px, 0) rotate(0.6deg); }
+}

@@ -224,7 +224,7 @@ export default function Customizer() {
   }
 
   return (
-    <section id="customize" ref={scope} className="relative overflow-hidden bg-cream py-24 md:py-36">
+    <section id="customize" ref={scope} className="relative overflow-x-clip bg-cream py-24 md:py-36">
       <div className="container-x">
         <div className="grid items-end gap-8 lg:grid-cols-12">
           <div className="lg:col-span-8">
